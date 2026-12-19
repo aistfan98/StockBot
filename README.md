@@ -24,7 +24,51 @@ cd cdk/lambda
 ./package_for_lambda.sh portfolio_processor
 ```
 
-Re-run these after changing a Lambda's code or dependencies. Then deploy.
+After the initial setup, see [Making a code change](#making-a-code-change) for the full release steps.
+
+## Versioning
+
+Each Lambda has a semver `VERSION` file, which is stored on every report in DynamoDB (`orchestrator_version`, `processor_version`). Bump the version whenever you change a Lambda's `.py` files or `requirements.lock`:
+
+- **Minor** for changes that could affect report content (prompts aside, which are versioned in S3)
+- **Patch** for changes that can't (logging, refactors)
+- **Major** for big rewrites
+
+`cdk/lambda/versions.json` records the input hash (`.py` files + `requirements.lock`) of each released version, and `cdk synth`/`cdk deploy` check every Lambda against it. For a quick experiment, `STOCKBOT_SKIP_VERSION_CHECK=1 cdk deploy` skips the version checks and stamps the version as `X.Y.Z-unversioned`, so those reports can be filtered out.
+
+## Making a code change
+
+After changing a Lambda's `.py` files or `requirements.lock`:
+
+```bash
+# 1. Rebuild the zip
+cdk/lambda/package_for_lambda.sh portfolio_processor
+
+# 2. Bump the version (see Versioning for how to decide the number)
+echo "1.1.0" > cdk/lambda/portfolio_processor/VERSION
+
+# 3. Record the new version in versions.json
+cd cdk && npm run update-versions
+
+# 4. Commit VERSION and versions.json along with the code, then deploy
+cdk deploy
+```
+
+Steps 1 and 2 can happen in either order, but step 3 must come after step 2.
+
+If you skip a step, nothing ships mislabeled. Either a command refuses, or `cdk deploy` fails and says what to run:
+
+| Skipped | What happens |
+|---|---|
+| Rebuild | `cdk deploy` fails: the zip wasn't built from the current code |
+| Bump | `npm run update-versions` refuses and leaves `versions.json` unchanged |
+| Record | `cdk deploy` fails: `VERSION` doesn't match `versions.json` |
+
+Things to know:
+
+- **Errors show up one at a time.** Synth stops at the first problem it finds, so after skipping several steps you may need a few rounds of fix-and-deploy.
+- **A recorded version can't be re-recorded with different code.** If you change code after running `update-versions` but *before deploying*, restore `versions.json` (e.g. `git checkout -- cdk/lambda/versions.json`) and rerun `update-versions`. If that version was already deployed, bump again instead: reports already carry that version number, and re-recording it would give it two meanings.
+- **Not checked:** whether you picked the right bump level, and whether `VERSION` and `versions.json` are committed. The deploy uses your working tree either way.
 
 ## Deploy
 

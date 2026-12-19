@@ -7,7 +7,8 @@
   "scripts": {
     "build": "tsc",
     "watch": "tsc -w",
-    "cdk": "cdk"
+    "cdk": "cdk",
+    "update-versions": "ts-node bin/update-versions.ts"
   },
   "devDependencies": {
     "aws-cdk-lib": "^2.150.0",

@@ -9,6 +9,7 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import { resolveCodeVersion } from "./versions";
 
 export class StockBotStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -56,6 +57,7 @@ export class StockBotStack extends Stack {
       environment: {
         TOPIC_ARN: alertsTopic.topicArn,
         PORTFOLIO_TABLE_NAME: portfolioTable.tableName,
+        CODE_VERSION: resolveCodeVersion("portfolio_processor"),
       },
     });
 
@@ -92,6 +94,7 @@ export class StockBotStack extends Stack {
         PROCESSOR_FUNCTION_NAME: "StockBotPortfolioProcessorLambda",
         FINNHUB_API_KEY_SECRET_ARN: finnhubSecret.secretArn,
         TAVILY_API_KEY_SECRET_ARN: tavilySecret.secretArn,
+        CODE_VERSION: resolveCodeVersion("invocation"),
       },
     });
 

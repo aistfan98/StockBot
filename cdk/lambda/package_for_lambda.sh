@@ -7,13 +7,37 @@
 #
 # Usage: ./package_for_lambda.sh <function_dir>
 #   e.g. ./package_for_lambda.sh invocation
-# Writes <function_dir>/deployed_assets.zip (override with OUTPUT_ZIP=path).
+# Writes <function_dir>/deployed_assets.zip (override with OUTPUT_ZIP=path),
+# plus deployed_assets.build.json recording the input hash it was built from.
+#
+#        ./package_for_lambda.sh --hash <function_dir>
+# Prints the function's input hash without building. lib/versions.ts uses this
+# for the version check at synth, so there is only one hash implementation.
 
 # Exit immediately if a command exits with a non-zero status
 set -euo pipefail
 
+# Hash of everything that goes into a function's package: its .py files and
+# requirements.lock. Each file contributes "<name>\0<sha256 of contents>\n",
+# in sorted order, and the result is hashed again.
+input_hash() {
+    (
+        cd "$1"
+        printf '%s\n' ./*.py requirements.lock | sed 's|^\./||' | LC_ALL=C sort | while read -r file; do
+            printf '%s\0%s\n' "$file" "$(shasum -a 256 "$file" | cut -d' ' -f1)"
+        done
+    ) | shasum -a 256 | cut -d' ' -f1
+}
+
+if [ "${1:-}" = "--hash" ] && [ $# -eq 2 ]; then
+    cd "$(dirname "$0")"
+    input_hash "${2%/}"
+    exit 0
+fi
+
 if [ $# -ne 1 ]; then
     echo "Usage: $0 <function_dir>" >&2
+    echo "       $0 --hash <function_dir>" >&2
     exit 1
 fi
 
@@ -33,6 +57,11 @@ if [ ! -f "$FUNCTION_DIR/requirements.lock" ]; then
 fi
 
 ZIP_PATH="${ZIP_PATH:-$SCRIPT_DIR/$FUNCTION_DIR/deployed_assets.zip}"
+BUILD_INFO_PATH="${ZIP_PATH%.zip}.build.json"
+
+# Hash the inputs before building, so the recorded hash describes exactly
+# what went into this zip even if files change mid-build
+INPUT_HASH="$(input_hash "$FUNCTION_DIR")"
 
 # Must match the Lambda's runtime and architecture in lib/app.ts. The Python 3.12
 # runtime runs on Amazon Linux 2023 (glibc 2.34), which can run any wheel built
@@ -110,5 +139,9 @@ rm -f "$ZIP_PATH"
     zip -X -q -9 "$ZIP_PATH" -@ < ../.zip_manifest
 )
 rm -f "$FUNCTION_DIR/.zip_manifest"
+
+# Step 5: Record which inputs this zip was built from. lib/versions.ts compares
+# this with the current input hash at synth to catch stale zips.
+printf '{\n  "input_hash": "%s"\n}\n' "$INPUT_HASH" > "$BUILD_INFO_PATH"
 
 echo "=== Deployment package $ZIP_PATH created successfully ==="

@@ -20,6 +20,8 @@ def save_portfolio_to_dynamodb(
     orchestrator_lambda_request_id: str,
     report_generation_duration: str,
     model_used: str,
+    orchestrator_version: str,
+    processor_version: str,
     status: str,
     email_sent: bool,
 ) -> bool:
@@ -39,6 +41,8 @@ def save_portfolio_to_dynamodb(
         orchestrator_lambda_request_id: AWS Lambda request ID from orchestrator
         report_generation_duration: Human-readable duration (e.g., "5m 10s")
         model_used: Bedrock model identifier
+        orchestrator_version: VERSION of the invocation Lambda that generated the report
+        processor_version: VERSION of the processor Lambda that parsed and stored it
         status: "success" or "error"
         email_sent: Whether the email notification was successfully sent
 
@@ -64,6 +68,8 @@ def save_portfolio_to_dynamodb(
             "orchestrator_lambda_request_id": orchestrator_lambda_request_id,
             "report_generation_duration": report_generation_duration,
             "model_used": model_used,
+            "orchestrator_version": orchestrator_version,
+            "processor_version": processor_version,
             "status": status,
             "email_sent": email_sent,
         }

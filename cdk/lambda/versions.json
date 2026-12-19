@@ -1,0 +1,10 @@
+{
+  "invocation": {
+    "version": "1.0.0",
+    "input_hash": "1f1f10e42b7bbe53e7f2d7d46c25ef177e5ca93a2a07c33993c1d5356a68846e"
+  },
+  "portfolio_processor": {
+    "version": "1.0.0",
+    "input_hash": "cc78ddcd5bc5b9d1c3af5658b00fe04376f7c0e7fc10dc5abfc4ac3ca2a2bf0d"
+  }
+}

@@ -48,6 +48,7 @@ def handler(event, context):
         "orchestrator_lambda_request_id": context.aws_request_id,
         "report_generation_duration": report_generation_duration,
         "model_used": MODEL_USED,
+        "orchestrator_version": os.environ.get("CODE_VERSION", "unknown"),
     }
 
     lambda_client.invoke(

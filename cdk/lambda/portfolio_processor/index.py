@@ -26,7 +26,8 @@ def handler(event, context):
         "portfolio_id": str,                     # UUID from orchestrator
         "orchestrator_lambda_request_id": str,   # Orchestrator's request ID
         "report_generation_duration": str,       # Human-readable duration (e.g., "5m 10s")
-        "model_used": str                        # Model identifier
+        "model_used": str,                       # Model identifier
+        "orchestrator_version": str              # Orchestrator's VERSION
     }
     """
     topic_arn = os.environ["TOPIC_ARN"]
@@ -39,6 +40,8 @@ def handler(event, context):
     orchestrator_lambda_request_id = event.get("orchestrator_lambda_request_id", "unknown")
     report_generation_duration = event.get("report_generation_duration", "unknown")
     model_used = event.get("model_used", "unknown")
+    orchestrator_version = event.get("orchestrator_version", "unknown")
+    processor_version = os.environ.get("CODE_VERSION", "unknown")
 
     # Extract week info from data_date for email subject (e.g., "2026-W04" -> "Week 4, 2026")
     try:
@@ -84,6 +87,8 @@ def handler(event, context):
             orchestrator_lambda_request_id=orchestrator_lambda_request_id,
             report_generation_duration=report_generation_duration,
             model_used=model_used,
+            orchestrator_version=orchestrator_version,
+            processor_version=processor_version,
             status="success",
             email_sent=email_sent,
         )
