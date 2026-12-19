@@ -43,7 +43,13 @@ export class StockBotStack extends Stack {
       runtime: lambda.Runtime.PYTHON_3_12,
       handler: "index.handler",
       code: lambda.Code.fromAsset(
-        path.join(__dirname, "..", "lambda", "portfolio_processor")
+        path.join(
+          __dirname,
+          "..",
+          "lambda",
+          "portfolio_processor",
+          "deployed_assets.zip"
+        )
       ),
       timeout: Duration.seconds(60),
       memorySize: 256,

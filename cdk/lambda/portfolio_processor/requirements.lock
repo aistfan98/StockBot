@@ -1,0 +1,12 @@
+# Pinned dependencies for the portfolio processor Lambda.
+# Target: Python 3.12, x86_64 Linux (manylinux).
+#
+# Direct dependencies (imported by StockBot code): boto3. Everything else is
+# transitive. Versions match the invocation Lambda's requirements.lock.
+boto3==1.41.2
+botocore==1.41.2
+jmespath==1.0.1
+python-dateutil==2.9.0.post0
+s3transfer==0.15.0
+six==1.17.0
+urllib3==2.6.3
